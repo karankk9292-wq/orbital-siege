@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Claude_Preview__preview_start",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173/space-shooter.html)",
+      "Bash(curl -sL -o /dev/null -w \"%{http_code} %{url_effective}\" http://localhost:5173/space-shooter.html)",
+      "Bash(ls -la \"C:\\\\Users\\\\karan\\\\GlobeTrek\\\\\" | sort -k6,7)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\karan\\\\GlobeTrek\\\\AlienShooterGB_1.0\" -Recurse | Select-Object Name, Length, @{N='Path';E={$_.FullName}} | Sort-Object Name | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\karan\\\\GlobeTrek\\\\sci fi scenery\" -Recurse | Select-Object Name, Length, @{N='Path';E={$_.FullName}} | Sort-Object Name | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\karan\\\\GlobeTrek\\\\Foozle_2DS0013_Void_EnemyFleet_2\" -Recurse | Select-Object Name, Length, @{N='Path';E={$_.FullName}} | Sort-Object Name | Format-Table -AutoSize)",
+      "Bash(grep -iE \"\\\\.\\(png|jpg|jpeg|webp\\)$\")"
+    ]
+  }
+}

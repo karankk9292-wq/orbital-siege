@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ManifestVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07071a;
+    --surface: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.09);
+    --purple: #7c3aed;
+    --blue: #2563eb;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #a78bfa;
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text); }
+
+  /* ── Starfield ── */
+  #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  /* ── Nebula ── */
+  .nebula { position: fixed; border-radius: 50%; filter: blur(100px); opacity: 0.13; pointer-events: none; z-index: 0; }
+  .n1 { width: 800px; height: 800px; background: radial-gradient(circle, #7c3aed, transparent); top: -300px; left: -300px; }
+  .n2 { width: 600px; height: 600px; background: radial-gradient(circle, #0d9488, transparent); bottom: -200px; right: -150px; }
+  .n3 { width: 500px; height: 500px; background: radial-gradient(circle, #1d4ed8, transparent); top: 30%; left: 35%; }
+
+  /* ── Globe ── */
+  #globe-wrap {
+    position: fixed; bottom: 2rem; left: 2rem; z-index: 10;
+    width: 200px; height: 200px;
+    cursor: grab;
+  }
+  #globe-wrap:active { cursor: grabbing; }
+  #globe-wrap canvas { border-radius: 50%; }
+
+  /* Globe stats beneath */
+  .globe-stats {
+    position: fixed; bottom: 0.6rem; left: 2rem;
+    display: flex; gap: 1rem;
+    font-size: 0.68rem; color: var(--muted);
+    z-index: 10;
+  }
+  .globe-stats b { color: var(--accent); }
+
+  /* ── Floating thought bubbles ── */
+  #bubbles { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+
+  .bubble {
+    position: absolute;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 0.55rem 1rem;
+    backdrop-filter: blur(8px);
+    max-width: 260px;
+    pointer-events: all;
+    cursor: default;
+    transition: background 0.2s, border-color 0.2s;
+    animation: floatAcross var(--dur) var(--delay) linear forwards;
+  }
+  .bubble:hover {
+    background: rgba(167,139,250,0.12);
+    border-color: rgba(167,139,250,0.35);
+    z-index: 5;
+  }
+  .bubble-text {
+    font-size: 0.78rem; font-style: italic; color: #c8d5e8; line-height: 1.5;
+  }
+  .bubble-meta {
+    font-size: 0.65rem; color: var(--muted); margin-top: 0.3rem;
+    display: flex; align-items: center; gap: 0.35rem;
+  }
+  .bubble-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  @keyframes floatAcross {
+    0%   { transform: translate(0, var(--dy)) scale(0.9); opacity: 0; }
+    5%   { opacity: 1; transform: translate(0, var(--dy)) scale(1); }
+    95%  { opacity: 0.9; }
+    100% { transform: translate(calc(-100vw - 400px), var(--dy2)) scale(0.95); opacity: 0; }
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 58px;
+    background: rgba(7,7,26,0.6);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-size: 1.15rem; font-weight: 700;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  .nav-center { display: flex; gap: 0.2rem; }
+
+  .nav-tab {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    padding: 0.38rem 1rem; border-radius: 8px; font-size: 0.83rem;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-tab.active { color: var(--accent); background: rgba(167,139,250,0.1); }
+
+  .nav-right { display: flex; align-items: center; gap: 0.65rem; }
+
+  .btn-music {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    font-size: 0.95rem; display: grid; place-items: center; transition: all 0.2s;
+  }
+  .btn-music:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-manifest {
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    border: none; color: #fff; padding: 0.45rem 1.25rem;
+    border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+    font-family: inherit; font-weight: 600; transition: all 0.2s;
+    display: flex; align-items: center; gap: 0.3rem;
+  }
+  .btn-manifest:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,58,237,0.5); }
+
+  .btn-signin {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: 0.4rem 1rem; border-radius: 20px; cursor: pointer;
+    font-size: 0.83rem; font-family: inherit; transition: all 0.2s;
+  }
+  .btn-signin:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  /* ── Slide-in panel (Feed / Profile) ── */
+  .side-panel {
+    position: fixed; top: 58px; right: 0; bottom: 0; z-index: 50;
+    width: 420px; max-width: 95vw;
+    background: rgba(9,9,28,0.92);
+    backdrop-filter: blur(24px);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.32s cubic-bezier(0.4,0,0.2,1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .side-panel.open { transform: translateX(0); }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 1.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-title { font-weight: 600; font-size: 0.95rem; }
+  .panel-close {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 1.1rem; padding: 0.2rem; line-height: 1;
+  }
+  .panel-close:hover { color: var(--text); }
+
+  .panel-body { flex: 1; overflow-y: auto; padding: 1rem 1.25rem; }
+  .panel-body::-webkit-scrollbar { width: 3px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Feed filter */
+  .feed-filter { display: flex; gap: 0.25rem; margin-bottom: 0.85rem; }
+  .filter-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: 0.22rem 0.7rem; border-radius: 20px; cursor: pointer;
+    font-size: 0.72rem; font-family: inherit; transition: all 0.2s;
+  }
+  .filter-btn:hover, .filter-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(167,139,250,0.07); }
+
+  /* Cards */
+  .card {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 14px; padding: 0.9rem 1rem; margin-bottom: 0.65rem;
+    transition: border-color 0.2s;
+    animation: cardIn 0.35s ease both;
+  }
+  .card:hover { border-color: rgba(167,139,250,0.28); }
+  @keyframes cardIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
+
+  .card-header { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.6rem; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 700; font-size: 0.75rem; color: #fff; }
+  .card-name { font-weight: 600; font-size: 0.82rem; }
+  .card-sub { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+  .card-text { font-style: italic; color: #b8c8dc; font-size: 0.85rem; line-height: 1.6; margin-bottom: 0.6rem; border-left: 2px solid rgba(167,139,250,0.3); padding-left: 0.65rem; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .btn-resonate {
+    display: flex; align-items: center; gap: 0.3rem;
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: 0.25rem 0.75rem; border-radius: 20px; cursor: pointer;
+    font-size: 0.75rem; font-family: inherit; transition: all 0.2s;
+  }
+  .btn-resonate:hover, .btn-resonate.active { color: var(--accent); border-color: var(--accent); background: rgba(167,139,250,0.07); }
+  .btn-resonate.active { animation: pop 0.28s ease; }
+  @keyframes pop { 50% { transform: scale(1.12); } }
+  .card-time { font-size: 0.67rem; color: var(--muted); }
+
+  /* Profile panel */
+  .profile-card {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; text-align: center;
+  }
+  .profile-avatar {
+    width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 0.75rem;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    display: grid; place-items: center; font-size: 1.5rem; font-weight: 700;
+  }
+  .profile-name { font-weight: 600; font-size: 1rem; margin-bottom: 0.2rem; }
+  .profile-sub { font-size: 0.8rem; color: var(--muted); }
+  .profile-stats { display: flex; justify-content: center; gap: 2rem; margin-top: 1rem; }
+  .pstat-val { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+  .pstat-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .my-manifestations-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; }
+
+  /* ── Modals ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: rgba(10,10,30,0.97); border: 1px solid var(--border);
+    border-radius: 22px; padding: 2rem; width: 480px; max-width: 95vw;
+    backdrop-filter: blur(28px);
+    transform: translateY(20px) scale(0.97); transition: transform 0.22s;
+    position: relative;
+  }
+  .modal-overlay.open .modal { transform: none; }
+
+  .modal-close {
+    position: absolute; top: 1rem; right: 1rem;
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 1.1rem; line-height: 1; padding: 0.25rem;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-title {
+    font-size: 1.2rem; font-weight: 700; margin-bottom: 0.2rem;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .modal-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+
+  .modal-field { margin-bottom: 0.9rem; }
+  .modal-field label { display: block; font-size: 0.69rem; color: var(--muted); margin-bottom: 0.38rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .modal-field textarea, .modal-field input {
+    width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.7rem 0.85rem; color: var(--text);
+    font-family: inherit; font-size: 0.88rem; outline: none; transition: border-color 0.2s;
+  }
+  .modal-field textarea:focus, .modal-field input:focus { border-color: var(--accent); }
+  .modal-field textarea { resize: none; min-height: 95px; }
+
+  .char-count { font-size: 0.7rem; color: var(--muted); text-align: right; margin-top: 0.25rem; }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+  .toggle-label { font-size: 0.84rem; font-weight: 500; }
+  .toggle-desc { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    width: 42px; height: 23px; background: rgba(255,255,255,0.1);
+    border-radius: 12px; border: none; cursor: pointer;
+    position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle::after {
+    content: ''; position: absolute; top: 2.5px; left: 2.5px;
+    width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s;
+  }
+  .toggle.on { background: var(--purple); }
+  .toggle.on::after { transform: translateX(19px); }
+
+  .btn-release {
+    width: 100%; padding: 0.82rem; border: none;
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    color: #fff; font-family: inherit; font-size: 0.95rem; font-weight: 600;
+    border-radius: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-release:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(124,58,237,0.45); }
+
+  /* Auth modal */
+  .auth-modal { text-align: center; }
+  .auth-modal .modal-title { font-size: 1.4rem; }
+  .auth-modal .modal-sub { margin-bottom: 1.75rem; }
+  .btn-google {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.7rem;
+    background: #fff; color: #1f1f1f; border: none;
+    padding: 0.78rem 1.5rem; border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-size: 0.92rem; font-weight: 500; transition: opacity 0.2s; margin-bottom: 0.7rem;
+  }
+  .btn-google:hover { opacity: 0.9; }
+  .btn-google svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .auth-divider { display: flex; align-items: center; gap: 0.75rem; margin: 0.9rem 0; }
+  .auth-divider span { flex: 1; height: 1px; background: var(--border); }
+  .auth-divider p { font-size: 0.72rem; color: var(--muted); }
+  .btn-guest {
+    width: 100%; background: none; border: 1px solid var(--border);
+    color: var(--muted); padding: 0.75rem; border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-size: 0.88rem; transition: all 0.2s;
+  }
+  .btn-guest:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  /* Particles */
+  .particle {
+    position: fixed; width: 6px; height: 6px; border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    animation: pburst 0.85s ease forwards;
+  }
+  @keyframes pburst {
+    0% { opacity:1; transform:translate(0,0) scale(1); }
+    100% { opacity:0; transform:var(--tx) scale(0); }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.75rem; left: 50%; transform: translateX(-50%);
+    background: rgba(10,10,30,0.97); border: 1px solid var(--border);
+    border-radius: 40px; padding: 0.55rem 1.4rem;
+    font-size: 0.83rem; color: var(--text);
+    backdrop-filter: blur(16px); z-index: 500;
+    opacity: 0; transition: opacity 0.28s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Live badge */
+  .live-dot { display: inline-block; width: 6px; height: 6px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 6px #22c55e; animation: blink 2s infinite; margin-right: 4px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+</head>
+<body>
+
+<div class="nebula n1"></div>
+<div class="nebula n2"></div>
+<div class="nebula n3"></div>
+<canvas id="starfield"></canvas>
+
+<!-- Floating thought bubbles -->
+<div id="bubbles"></div>
+
+<!-- Globe bottom-left -->
+<div id="globe-wrap"></div>
+<div class="globe-stats">
+  <span><b id="st-connected">2,847</b> online</span>
+  <span><b id="st-nations">142</b> nations</span>
+  <span><b id="st-released">18,432</b> released</span>
+</div>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">✦ ManifestVerse</div>
+  <div class="nav-center">
+    <button class="nav-tab" data-panel="">🌌 Space</button>
+    <button class="nav-tab" data-panel="feedPanel">📡 Feed</button>
+    <button class="nav-tab" data-panel="profilePanel">👤 Profile</button>
+  </div>
+  <div class="nav-right">
+    <button class="btn-music" id="musicBtn" title="Toggle ambient music">🔇</button>
+    <button class="btn-manifest" id="openManifestBtn">✦ Manifest</button>
+    <button class="btn-signin" id="signinBtn">Sign In</button>
+  </div>
+</nav>
+
+<!-- Feed panel -->
+<div class="side-panel" id="feedPanel">
+  <div class="panel-header">
+    <span class="panel-title"><span class="live-dot"></span>Community Manifestations</span>
+    <button class="panel-close" data-closepanel="feedPanel">✕</button>
+  </div>
+  <div class="panel-body">
+    <div class="feed-filter">
+      <button class="filter-btn active">All</button>
+      <button class="filter-btn">Resonating</button>
+      <button class="filter-btn">New</button>
+    </div>
+    <div id="feedCards"></div>
+  </div>
+</div>
+
+<!-- Profile panel -->
+<div class="side-panel" id="profilePanel">
+  <div class="panel-header">
+    <span class="panel-title">👤 My Profile</span>
+    <button class="panel-close" data-closepanel="profilePanel">✕</button>
+  </div>
+  <div class="panel-body" id="profileBody">
+    <div class="profile-card">
+      <div class="profile-avatar">?</div>
+      <div class="profile-name">Guest Explorer</div>
+      <div class="profile-sub">Joined the cosmic stream</div>
+      <div class="profile-stats">
+        <div><div class="pstat-val" id="my-released">0</div><div class="pstat-label">Released</div></div>
+        <div><div class="pstat-val">0</div><div class="pstat-label">Resonated</div></div>
+      </div>
+    </div>
+    <div class="my-manifestations-label">My Manifestations</div>
+    <div id="myCards"><div style="font-size:0.8rem;color:var(--muted);text-align:center;padding:2rem 0;">Nothing released yet.<br>Speak your first intention ✦</div></div>
+  </div>
+</div>
+
+<!-- Manifest modal -->
+<div class="modal-overlay" id="manifestModal">
+  <div class="modal">
+    <button class="modal-close" data-closemodal="manifestModal">✕</button>
+    <div class="modal-title">Release into the Universe</div>
+    <div class="modal-sub">Speak your truth. The cosmos is listening.</div>
+    <div class="modal-field">
+      <label>Your Manifestation</label>
+      <textarea id="manifestText" placeholder="I am calling in abundance, love, and creative flow…" maxlength="280"></textarea>
+      <div class="char-count" id="charCount">0 / 280</div>
+    </div>
+    <div class="modal-field">
+      <label>Your Location</label>
+      <input type="text" id="manifestLoc" placeholder="City, Country">
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Share publicly</div>
+        <div class="toggle-desc">Appear in the community feed and drift across space</div>
+      </div>
+      <button class="toggle on" id="publicToggle"></button>
+    </div>
+    <button class="btn-release" id="releaseBtn">✦ Release into the Universe</button>
+  </div>
+</div>
+
+<!-- Auth modal -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal auth-modal">
+    <button class="modal-close" data-closemodal="authModal">✕</button>
+    <div class="modal-title">Welcome to ManifestVerse</div>
+    <div class="modal-sub">Join millions releasing intentions into the cosmic stream</div>
+    <button class="btn-google" id="googleBtn">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 7.9 3l5.7-5.7C34.1 6.4 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.8 1.1 7.9 3l5.7-5.7C34.1 6.4 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.3 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8L6 33.1C9.4 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.5l6.2 5.2C41.4 35.5 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Continue with Google
+    </button>
+    <div class="auth-divider"><span></span><p>or</p><span></span></div>
+    <button class="btn-guest" id="guestBtn">Continue as Guest 👽</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const AVATARS = [
+  ['linear-gradient(135deg,#7c3aed,#2563eb)','SK'],
+  ['linear-gradient(135deg,#db2777,#9333ea)','AM'],
+  ['linear-gradient(135deg,#0d9488,#2563eb)','JL'],
+  ['linear-gradient(135deg,#d97706,#dc2626)','RK'],
+  ['linear-gradient(135deg,#7c3aed,#0d9488)','NP'],
+  ['linear-gradient(135deg,#2563eb,#0d9488)','YC'],
+  ['linear-gradient(135deg,#9333ea,#db2777)','FO'],
+  ['linear-gradient(135deg,#059669,#2563eb)','LB'],
+];
+
+const FEED_DATA = [
+  { name:'Sasha K.', loc:'Moscow 🇷🇺', time:'2m ago', text:'I am stepping into my fullest potential. The universe conspires in my favor.', resonates:142, av:0 },
+  { name:'Amara M.', loc:'Lagos 🇳🇬', time:'5m ago', text:'Health, wealth, and love — I call all three into my life right now.', resonates:89, av:1 },
+  { name:'Jin L.', loc:'Seoul 🇰🇷', time:'9m ago', text:'My creative work reaches millions of people and creates genuine impact.', resonates:234, av:2 },
+  { name:'Riya K.', loc:'Mumbai 🇮🇳', time:'14m ago', text:'I am aligned with my purpose. Every obstacle dissolves at exactly the right moment.', resonates:67, av:3 },
+  { name:'Noah P.', loc:'São Paulo 🇧🇷', time:'21m ago', text:'Deep love and authentic connection are flowing into my life.', resonates:311, av:4 },
+  { name:'Yuki C.', loc:'Tokyo 🇯🇵', time:'33m ago', text:'Financial freedom is my reality. I receive with gratitude.', resonates:178, av:5 },
+  { name:'Fatima O.', loc:'Dubai 🇦🇪', time:'47m ago', text:'I radiate peace and calm. My mind is clear, my spirit is unshakeable.', resonates:95, av:6 },
+  { name:'Luca B.', loc:'Milan 🇮🇹', time:'1h ago', text:'My business idea becomes reality and serves the world beautifully.', resonates:52, av:7 },
+];
+
+const MY_CARDS = [];
+let myReleased = 0;
+
+// ── Starfield ──────────────────────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let w, h, layers;
+
+  const resize = () => { w = canvas.width = innerWidth; h = canvas.height = innerHeight; };
+
+  const mkStar = (spd, rMin, rMax) =>
+    ({ x: Math.random()*w, y: Math.random()*h, r: rMin+Math.random()*(rMax-rMin), spd, op: 0.2+Math.random()*0.75 });
+
+  const init = () => {
+    resize();
+    layers = [
+      Array.from({length:140}, ()=>mkStar(0.03,0.2,0.5)),
+      Array.from({length:70},  ()=>mkStar(0.09,0.45,0.9)),
+      Array.from({length:30},  ()=>mkStar(0.2, 0.7,1.4)),
+    ];
+  };
+
+  const tick = () => {
+    ctx.clearRect(0,0,w,h);
+    for (const layer of layers)
+      for (const s of layer) {
+        s.x -= s.spd;
+        if (s.x < 0) { s.x = w; s.y = Math.random()*h; }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(255,255,255,${s.op})`;
+        ctx.fill();
+      }
+    requestAnimationFrame(tick);
+  };
+
+  window.addEventListener('resize', resize);
+  init(); tick();
+})();
+
+// ── Globe ──────────────────────────────────────────────────────────────────
+(function() {
+  const cont = document.getElementById('globe-wrap');
+  const W = 200, H = 200;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(devicePixelRatio);
+  cont.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.z = 2.4;
+
+  // Dark sphere
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 64),
+    new THREE.MeshBasicMaterial({ color: 0x060612 })
+  );
+  scene.add(globe);
+
+  // Grid lines on globe
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x3355cc, transparent: true, opacity: 0.45 });
+  for (let lat = -80; lat <= 80; lat += 20) {
+    const pts = [];
+    for (let lng = 0; lng <= 361; lng += 2) {
+      const phi = (90-lat)*Math.PI/180, th = lng*Math.PI/180;
+      pts.push(new THREE.Vector3(1.001*Math.sin(phi)*Math.cos(th), 1.001*Math.cos(phi), 1.001*Math.sin(phi)*Math.sin(th)));
+    }
+    globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+  }
+  for (let lng = 0; lng < 360; lng += 30) {
+    const pts = [];
+    for (let lat = -90; lat <= 90; lat += 2) {
+      const phi = (90-lat)*Math.PI/180, th = lng*Math.PI/180;
+      pts.push(new THREE.Vector3(1.001*Math.sin(phi)*Math.cos(th), 1.001*Math.cos(phi), 1.001*Math.sin(phi)*Math.sin(th)));
+    }
+    globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+  }
+
+  // Fresnel glow atmosphere
+  const atmMat = new THREE.ShaderMaterial({
+    uniforms: { glowColor: { value: new THREE.Color(0x2266ff) } },
+    vertexShader: `
+      varying vec3 vNormal; varying vec3 vViewDir;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }`,
+    fragmentShader: `
+      uniform vec3 glowColor; varying vec3 vNormal; varying vec3 vViewDir;
+      void main() {
+        float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
+        float intensity = pow(rim, 3.2) * 1.1;
+        gl_FragColor = vec4(glowColor, intensity);
+      }`,
+    transparent: true, side: THREE.FrontSide,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.07, 48, 48), atmMat));
+
+  // Dots
+  const COLORS = [0xa78bfa, 0x60a5fa, 0x34d399, 0xf472b6, 0xfbbf24];
+  const dotRings = [];
+
+  function addDot(lat, lng) {
+    const phi = (90-lat)*Math.PI/180, th = (lng+180)*Math.PI/180;
+    const pos = new THREE.Vector3(
+      1.015*Math.sin(phi)*Math.cos(th),
+      1.015*Math.cos(phi),
+      1.015*Math.sin(phi)*Math.sin(th)
+    );
+    const col = COLORS[Math.floor(Math.random()*COLORS.length)];
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: col }));
+    dot.position.copy(pos); globe.add(dot);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.024, 0.038, 16),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.4, side: THREE.DoubleSide })
+    );
+    ring.position.copy(pos); ring.lookAt(new THREE.Vector3()); globe.add(ring);
+    dotRings.push({ ring, phase: Math.random()*Math.PI*2 });
+  }
+
+  for (let i = 0; i < 28; i++) addDot((Math.random()-0.5)*160, (Math.random()-0.5)*360);
+  window.addGlobeDot = () => addDot((Math.random()-0.5)*160, (Math.random()-0.5)*360);
+
+  // Drag
+  let drag = false, px = 0, py = 0, velX = 0;
+  renderer.domElement.addEventListener('mousedown', e => { drag=true; px=e.clientX; py=e.clientY; velX=0; });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    velX = (e.clientX-px)*0.006;
+    globe.rotation.y += velX;
+    globe.rotation.x = Math.max(-1.1, Math.min(1.1, globe.rotation.x+(e.clientY-py)*0.004));
+    px=e.clientX; py=e.clientY;
+  });
+  window.addEventListener('mouseup', () => { drag=false; });
+
+  let t = 0;
+  (function animate() {
+    requestAnimationFrame(animate); t += 0.012;
+    if (!drag) globe.rotation.y += Math.abs(velX)>0.0001 ? (velX*=0.96,velX) : 0.002;
+    for (const d of dotRings) d.ring.material.opacity = 0.15+0.35*Math.abs(Math.sin(t+d.phase));
+    renderer.render(scene, camera);
+  })();
+})();
+
+// ── Floating bubbles ──────────────────────────────────────────────────────
+const BUBBLE_POOL = [
+  { text: 'I am stepping into my fullest potential.', who: 'Sasha K. · Moscow' },
+  { text: 'Abundance flows to me effortlessly.', who: 'Amara M. · Lagos' },
+  { text: 'My creative work reaches millions.', who: 'Jin L. · Seoul' },
+  { text: 'Every door opens at exactly the right moment.', who: 'Riya K. · Mumbai' },
+  { text: 'Deep love is flowing into my life.', who: 'Noah P. · São Paulo' },
+  { text: 'Financial freedom is my reality.', who: 'Yuki C. · Tokyo' },
+  { text: 'My mind is clear, my spirit unshakeable.', who: 'Fatima O. · Dubai' },
+  { text: 'I take the leap with full faith.', who: 'Luca B. · Milan' },
+  { text: 'The universe conspires in my favor.', who: 'Priya S. · Bangalore' },
+  { text: 'I am worthy of the extraordinary.', who: 'Kai T. · Auckland' },
+  { text: 'My body is strong, my heart is open.', who: 'Sofia R. · Barcelona' },
+  { text: 'I attract what I am: love and light.', who: 'Omar A. · Cairo' },
+];
+
+function spawnBubble(data) {
+  const el = document.createElement('div');
+  el.className = 'bubble';
+
+  // Start from right edge, random vertical position (avoid nav and globe area)
+  const startX = innerWidth + 20 + Math.random()*200;
+  const startY = 70 + Math.random()*(innerHeight - 160);
+  const vertDrift = (Math.random()-0.5)*80; // subtle vertical drift
+  const dur = 28 + Math.random()*22; // 28-50s crossing time
+
+  el.style.cssText = `
+    left: ${startX}px;
+    top: ${startY}px;
+    --dur: ${dur}s;
+    --delay: ${Math.random()*2}s;
+    --dy: 0px;
+    --dy2: ${vertDrift}px;
+    opacity: 0;
+  `;
+
+  el.innerHTML = `
+    <div class="bubble-text">"${data.text}"</div>
+    <div class="bubble-meta"><span class="bubble-dot"></span>${data.who}</div>
+  `;
+
+  document.getElementById('bubbles').appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+// Stagger initial bubbles across the screen
+function initBubbles() {
+  BUBBLE_POOL.forEach((b, i) => {
+    setTimeout(() => spawnBubble(b), i * 2200);
+  });
+}
+
+// Keep spawning
+function loopBubbles() {
+  const b = BUBBLE_POOL[Math.floor(Math.random()*BUBBLE_POOL.length)];
+  spawnBubble(b);
+  setTimeout(loopBubbles, 4000 + Math.random()*5000);
+}
+
+initBubbles();
+setTimeout(loopBubbles, BUBBLE_POOL.length * 2200 + 2000);
+
+window.spawnUserBubble = (text, who) => {
+  BUBBLE_POOL.push({ text, who });
+  spawnBubble({ text, who });
+};
+
+// ── Feed ──────────────────────────────────────────────────────────────────
+function renderFeedCards() {
+  const el = document.getElementById('feedCards');
+  el.innerHTML = '';
+  FEED_DATA.forEach((d, i) => {
+    const [bg, ini] = AVATARS[d.av];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${i*0.05}s`;
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="avatar" style="background:${bg}">${ini}</div>
+        <div>
+          <div class="card-name">${d.name}</div>
+          <div class="card-sub">${d.loc}</div>
+        </div>
+      </div>
+      <div class="card-text">"${d.text}"</div>
+      <div class="card-footer">
+        <button class="btn-resonate" data-idx="${i}">✨ Resonating · ${d.resonates}</button>
+        <span class="card-time">${d.time}</span>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+renderFeedCards();
+
+document.getElementById('feedCards').addEventListener('click', e => {
+  const btn = e.target.closest('.btn-resonate');
+  if (!btn) return;
+  const idx = +btn.dataset.idx;
+  btn.classList.toggle('active');
+  FEED_DATA[idx].resonates += btn.classList.contains('active') ? 1 : -1;
+  btn.textContent = `✨ Resonating · ${FEED_DATA[idx].resonates}`;
+});
+
+document.querySelectorAll('.feed-filter .filter-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.feed-filter .filter-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+}));
+
+// ── Panels ────────────────────────────────────────────────────────────────
+function openPanel(id) {
+  document.querySelectorAll('.side-panel').forEach(p => p.classList.remove('open'));
+  if (id) document.getElementById(id).classList.add('open');
+}
+
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    openPanel(tab.dataset.panel);
+  });
+});
+
+document.querySelectorAll('[data-closepanel]').forEach(btn =>
+  btn.addEventListener('click', () => {
+    openPanel('');
+    // Reset nav tabs to space
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('[data-panel=""]').classList.add('active');
+  })
+);
+
+// ── Modals ────────────────────────────────────────────────────────────────
+const openModal  = id => document.getElementById(id).classList.add('open');
+const closeModal = id => document.getElementById(id).classList.remove('open');
+
+document.querySelectorAll('[data-closemodal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closemodal)));
+document.querySelectorAll('.modal-overlay').forEach(el => el.addEventListener('click', e => { if (e.target===el) closeModal(el.id); }));
+
+document.getElementById('openManifestBtn').addEventListener('click', () => openModal('manifestModal'));
+document.getElementById('signinBtn').addEventListener('click', () => openModal('authModal'));
+document.getElementById('publicToggle').addEventListener('click', function() { this.classList.toggle('on'); });
+
+// Char count
+document.getElementById('manifestText').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = `${this.value.length} / 280`;
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Particle burst ────────────────────────────────────────────────────────
+function burst(cx, cy) {
+  const cols = ['#a78bfa','#60a5fa','#f472b6','#34d399','#fbbf24','#fff'];
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = Math.random()*Math.PI*2, dist = 60+Math.random()*110;
+    p.style.cssText = `left:${cx}px;top:${cy}px;background:${cols[i%cols.length]};--tx:translate(${Math.cos(angle)*dist}px,${Math.sin(angle)*dist}px) scale(0);animation-duration:${0.6+Math.random()*0.45}s;`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1300);
+  }
+}
+
+// ── Release ───────────────────────────────────────────────────────────────
+document.getElementById('releaseBtn').addEventListener('click', function() {
+  const text = document.getElementById('manifestText').value.trim();
+  if (!text) { toast('✦ Write your intention first'); return; }
+
+  const r = this.getBoundingClientRect();
+  burst(r.left+r.width/2, r.top+r.height/2);
+
+  const loc = document.getElementById('manifestLoc').value.trim() || 'Earth 🌍';
+  const isPublic = document.getElementById('publicToggle').classList.contains('on');
+
+  // Add to feed
+  FEED_DATA.unshift({ name:'You', loc, time:'just now', text, resonates:0, av: Math.floor(Math.random()*AVATARS.length) });
+  renderFeedCards();
+
+  // Drift bubble across space
+  if (isPublic) window.spawnUserBubble(text.slice(0,60)+(text.length>60?'…':''), `You · ${loc}`);
+
+  // Globe dot
+  window.addGlobeDot?.();
+
+  // Stats
+  myReleased++;
+  document.getElementById('my-released').textContent = myReleased;
+  const stEl = document.getElementById('st-released');
+  stEl.textContent = (parseInt(stEl.textContent.replace(/,/g,''))+1).toLocaleString();
+
+  // My profile cards
+  MY_CARDS.unshift({ text, loc, time:'just now' });
+  renderMyCards();
+
+  closeModal('manifestModal');
+  document.getElementById('manifestText').value = '';
+  document.getElementById('manifestLoc').value = '';
+  document.getElementById('charCount').textContent = '0 / 280';
+  toast('✦ Your intention is drifting through the universe');
+});
+
+function renderMyCards() {
+  const el = document.getElementById('myCards');
+  if (!MY_CARDS.length) {
+    el.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);text-align:center;padding:2rem 0;">Nothing released yet.<br>Speak your first intention ✦</div>';
+    return;
+  }
+  el.innerHTML = MY_CARDS.map(c => `
+    <div class="card">
+      <div class="card-text" style="margin-bottom:0.4rem">"${c.text}"</div>
+      <div style="font-size:0.7rem;color:var(--muted)">${c.loc} · ${c.time}</div>
+    </div>`).join('');
+}
+
+// ── Auth ──────────────────────────────────────────────────────────────────
+document.getElementById('googleBtn').addEventListener('click', () => {
+  closeModal('authModal');
+  document.getElementById('signinBtn').textContent = 'You ✦';
+  toast('Welcome to ManifestVerse ✦');
+});
+document.getElementById('guestBtn').addEventListener('click', () => {
+  closeModal('authModal');
+  document.getElementById('signinBtn').textContent = 'Guest ✦';
+  toast('Entered as Guest — your intentions still reach the cosmos 🌌');
+});
+
+// ── Web Audio BGM ──────────────────────────────────────────────────────────
+let audioCtx = null, musicOn = false, drones = [], noteTimer = null;
+
+function buildReverb(ctx) {
+  const conv = ctx.createConvolver();
+  const len = ctx.sampleRate * 3.5;
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 2.2);
+  }
+  conv.buffer = buf; return conv;
+}
+
+function startMusic() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = audioCtx.createGain(); master.gain.value = 0.16; master.connect(audioCtx.destination);
+  const reverb = buildReverb(audioCtx);
+  const rvg = audioCtx.createGain(); rvg.gain.value = 0.55; reverb.connect(rvg); rvg.connect(master);
+
+  [55,82.5,110,165].forEach(freq => {
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type='sine'; osc.frequency.value=freq; g.gain.value=0.055;
+    const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+    lfo.frequency.value=0.06+Math.random()*0.05; lg.gain.value=freq*0.003;
+    lfo.connect(lg); lg.connect(osc.frequency);
+    osc.connect(g); g.connect(master); g.connect(reverb);
+    lfo.start(); osc.start(); drones.push(osc,lfo);
+  });
+
+  const notes=[440,528,639,741,852,963]; let busy=false;
+  function playNote() {
+    if (!musicOn||busy) return; busy=true;
+    const osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+    osc.type='sine'; osc.frequency.value=notes[Math.floor(Math.random()*notes.length)];
+    const now=audioCtx.currentTime;
+    g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(0.038,now+1.8); g.gain.linearRampToValueAtTime(0,now+5);
+    osc.connect(g); g.connect(reverb); g.connect(master);
+    osc.start(); osc.stop(now+5.5); osc.onended=()=>{busy=false;};
+  }
+  noteTimer=setInterval(playNote,3500+Math.random()*3500);
+  musicOn=true; document.getElementById('musicBtn').textContent='🎵';
+}
+
+function stopMusic() {
+  if (!audioCtx) return;
+  drones.forEach(d=>{try{d.stop();}catch(e){}});
+  drones=[]; clearInterval(noteTimer);
+  audioCtx.close(); audioCtx=null; musicOn=false;
+  document.getElementById('musicBtn').textContent='🔇';
+}
+
+document.getElementById('musicBtn').addEventListener('click', ()=>musicOn?stopMusic():startMusic());
+document.body.addEventListener('click', ()=>{if(!musicOn)startMusic();}, {once:true});
+
+// Activate first nav tab
+document.querySelector('[data-panel=""]').classList.add('active');
+</script>
+</body>
+</html>
